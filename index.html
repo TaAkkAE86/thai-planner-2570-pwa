@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="แพลนเนอร์ 2570">
+  <meta name="theme-color" content="#1e2a44">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <title>ดิจิทัลแพลนเนอร์ 2570</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #fcfaf5;
+      --line: #e4ded3;
+      --ink: #2c2a29;
+      --muted: #7d756d;
+      --cover: #1e2a44;
+      --gold: #c69c53;
+      --red: #b83b3b;
+      --auspicious: #21744a;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 10px;
+      background: #d8d0c5;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Sarabun", "Thonburi", "Segoe UI", sans-serif;
+    }
+    button, textarea { font: inherit; }
+    .app { width: min(1200px, 100%); margin: 0 auto; }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .toolbar-actions, .month-nav { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .toolbar button, .month-nav button {
+      min-height: 38px;
+      padding: 7px 12px;
+      border: 1px solid #b5aca0;
+      border-radius: 9px;
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    button:focus-visible, textarea:focus-visible { outline: 2px solid #3268a8; outline-offset: 2px; }
+    #drawToggle[aria-pressed="true"] { color: #fff; background: var(--cover); border-color: var(--cover); }
+    .month-title { min-width: 154px; text-align: center; font-weight: 700; font-size: 19px; }
+    .status { color: #4a453f; font-size: 12px; }
+    .book {
+      min-height: 78vh;
+      padding: 12px;
+      border: 3px solid #33456b;
+      border-radius: 16px;
+      background: var(--cover);
+      box-shadow: 0 14px 32px #0004;
+    }
+    .paper {
+      position: relative;
+      min-height: calc(78vh - 24px);
+      padding: clamp(8px, 2vw, 22px);
+      border-radius: 10px;
+      background: var(--paper);
+      overflow: hidden;
+      isolation: isolate;
+    }
+    .paper-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1.5px solid var(--line);
+    }
+    h1 { margin: 0; font-size: clamp(19px, 3vw, 27px); }
+    .hint { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+    .calendar-wrap { position: relative; z-index: 1; }
+    .calendar {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+    }
+    .calendar th {
+      padding: 7px 2px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: clamp(10px, 1.5vw, 13px);
+    }
+    .calendar td {
+      height: clamp(86px, 13vh, 132px);
+      padding: 4px;
+      vertical-align: top;
+      border: 1px solid var(--line);
+      background: #ffffffb8;
+    }
+    .calendar td.sunday { background: #fdf6f5; }
+    .calendar td.other-month { background: #f5f1e8; opacity: .58; }
+    .day-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 2px; }
+    .date-number {
+      padding: 0 3px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--ink);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sunday .date-number, .holiday { color: var(--red); }
+    .lunar { display: block; margin-top: 2px; color: #6b635b; font-size: clamp(8px, 1.1vw, 10px); }
+    .wan-phra { color: #a64b00; font-weight: 700; }
+    .auspicious {
+      display: inline-block;
+      margin-top: 2px;
+      padding: 0 4px;
+      border: 1px solid #73aa88;
+      border-radius: 8px;
+      color: var(--auspicious);
+      background: #e9f5ec;
+      font-size: 9px;
+      font-weight: 700;
+    }
+    .flag-button {
+      display: block;
+      margin: 2px 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: #928a80;
+      font-size: 9px;
+      cursor: pointer;
+    }
+    .flag-button[aria-pressed="true"] { color: var(--auspicious); font-weight: 700; }
+    .holiday { margin-top: 2px; overflow: hidden; font-size: 9px; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
+    .day-note {
+      width: 100%;
+      height: calc(100% - 39px);
+      min-height: 38px;
+      margin-top: 2px;
+      padding: 1px;
+      resize: none;
+      border: 0;
+      background: transparent;
+      color: #2b3a55;
+      font-size: 11px;
+      line-height: 1.3;
+    }
+    .drawing-layer {
+      position: absolute;
+      z-index: 3;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      touch-action: auto;
+    }
+    .drawing-layer.active { pointer-events: auto; touch-action: pan-y; cursor: crosshair; }
+    .footnote { margin: 8px 0 0; color: var(--muted); font-size: 11px; }
+    .modal {
+      position: fixed;
+      z-index: 10;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      background: #0007;
+    }
+    .modal.open { display: flex; }
+    .modal-card {
+      width: min(500px, 100%);
+      padding: 16px;
+      border: 2px solid var(--gold);
+      border-radius: 14px;
+      background: var(--paper);
+      box-shadow: 0 15px 35px #0005;
+    }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .modal textarea { width: 100%; height: 220px; margin-top: 12px; padding: 9px; border: 1px solid var(--line); border-radius: 8px; }
+    @media (max-width: 600px) and (orientation: portrait) {
+      body { padding: 6px; }
+      .toolbar { align-items: stretch; }
+      .toolbar-actions { justify-content: space-between; width: 100%; }
+      .toolbar button { flex: 1; padding-inline: 7px; font-size: 12px; }
+      .month-nav { justify-content: center; width: 100%; }
+      .book { min-height: 0; padding: 6px; }
+      .paper { min-height: calc(100dvh - 145px); padding: 7px 4px; }
+      .paper-head { padding-inline: 3px; }
+      .calendar th { padding: 6px 0; }
+      .calendar td { height: clamp(78px, 12.5vh, 120px); padding: 3px 2px; }
+      .lunar { font-size: 8px; line-height: 1.15; }
+      .holiday { font-size: 8px; }
+      .flag-button { font-size: 8px; }
+      .day-note { min-height: 32px; font-size: 10px; }
+    }
+    @media print {
+      body { padding: 0; background: #fff; }
+      .toolbar, .flag-button, .footnote { display: none !important; }
+      .book { min-height: 0; padding: 0; border: 0; box-shadow: none; background: #fff; }
+      .paper { min-height: 0; padding: 5mm; overflow: visible; }
+      .calendar td { height: 25mm; }
+      .drawing-layer { position: absolute; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="toolbar">
+      <div class="month-nav">
+        <button id="prevMonth" type="button" aria-label="เดือนก่อนหน้า">‹</button>
+        <div class="month-title" id="monthTitle"></div>
+        <button id="nextMonth" type="button" aria-label="เดือนถัดไป">›</button>
+      </div>
+      <div class="toolbar-actions">
+        <button id="installApp" type="button">ติดตั้งแอป</button>
+        <button id="drawToggle" type="button" aria-pressed="false">✍️ โหมดปากกา: ปิด</button>
+        <button id="clearDrawing" type="button">ลบลายเขียนเดือนนี้</button>
+        <button id="printPage" type="button">พิมพ์</button>
+        <span class="status" id="saveStatus" role="status">บันทึกอัตโนมัติในเครื่อง</span>
+      </div>
+    </header>
+
+    <section class="book">
+      <div class="paper" id="paper">
+        <header class="paper-head">
+          <div>
+            <h1 id="paperTitle"></h1>
+            <p class="hint">แตะวันที่เพื่อบันทึก • ปักหมุดวันธงชัยได้ด้วยตนเอง • ใช้ปากกาเมื่อเปิดโหมดวาด</p>
+          </div>
+          <span aria-hidden="true">ปฏิทินจันทรคติไทย</span>
+        </header>
+        <div class="calendar-wrap">
+          <table class="calendar" aria-label="ปฏิทินรายเดือน">
+            <thead><tr id="weekdayHead"></tr></thead>
+            <tbody id="calendarBody"></tbody>
+          </table>
+        </div>
+        <p class="footnote">วันธงชัยเป็นเครื่องหมายที่ผู้ใช้กำหนดเอง เนื่องจากหลักคำนวณอาจแตกต่างกันตามตำราและสำนักโหราศาสตร์</p>
+        <canvas class="drawing-layer" id="drawingLayer" aria-label="พื้นที่เขียนด้วยปากกา"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal" id="dayModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <section class="modal-card">
+      <div class="modal-header">
+        <strong id="modalTitle"></strong>
+        <button id="closeModal" type="button" aria-label="ปิด">✕</button>
+      </div>
+      <textarea id="modalNote" placeholder="บันทึกนัดหมายหรือเรื่องสำคัญของวันนี้"></textarea>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+      const YEAR = 2027;
+      const STORAGE_KEY = "thai_digital_planner_2570_v2";
+      const MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+        "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+      const WEEKDAYS = ["จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์"];
+      const HOLIDAYS = {
+        "2027-01-01": "วันขึ้นปีใหม่", "2027-01-09": "วันเด็กแห่งชาติ", "2027-01-16": "วันครู",
+        "2027-02-06": "วันตรุษจีน", "2027-02-14": "วันวาเลนไทน์", "2027-02-21": "วันมาฆบูชา",
+        "2027-02-22": "ชดเชยวันมาฆบูชา", "2027-04-06": "วันจักรี", "2027-04-13": "วันสงกรานต์",
+        "2027-04-14": "วันสงกรานต์", "2027-04-15": "วันสงกรานต์", "2027-05-01": "วันแรงงานแห่งชาติ",
+        "2027-05-04": "วันฉัตรมงคล", "2027-05-20": "วันวิสาขบูชา", "2027-06-03": "วันเฉลิมฯ พระราชินี",
+        "2027-07-18": "วันอาสาฬหบูชา", "2027-07-19": "วันเข้าพรรษา / ชดเชย",
+        "2027-07-28": "วันเฉลิมฯ ร.10", "2027-08-12": "วันแม่แห่งชาติ",
+        "2027-10-13": "วันนวมินทรมหาราช", "2027-10-15": "วันออกพรรษา",
+        "2027-10-23": "วันปิยมหาราช", "2027-11-13": "วันลอยกระทง",
+        "2027-12-05": "วันพ่อแห่งชาติ", "2027-12-10": "วันรัฐธรรมนูญ", "2027-12-31": "วันสิ้นปี"
+      };
+      const anchor = Date.UTC(2027, 1, 21);
+      const synodic = 29.530588853;
+      const thaiMonths = ["อ้าย", "ยี่", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
+      const monthName = MONTHS;
+      let data = {};
+      let currentMonth = 0;
+      let activeDate = "";
+      let drawing = false;
+      let strokeInProgress = false;
+      let lastPoint = null;
+      let resizeFrame = 0;
+
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) data = parsed;
+        }
+      } catch {
+        document.getElementById("saveStatus").textContent = "อ่านข้อมูลเดิมไม่สำเร็จ";
+      }
+
+      const el = (id) => document.getElementById(id);
+      const dateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+      const setSaved = () => {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          el("saveStatus").textContent = "บันทึกแล้ว ✓";
+          window.clearTimeout(setSaved.timer);
+          setSaved.timer = window.setTimeout(() => { el("saveStatus").textContent = "บันทึกอัตโนมัติในเครื่อง"; }, 1400);
+        } catch {
+          el("saveStatus").textContent = "บันทึกไม่สำเร็จ — พื้นที่จัดเก็บอาจเต็ม";
+        }
+      };
+      function lunarInfo(date) {
+        const days = Math.round((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - anchor) / 86400000);
+        let phase = (14 + days) % synodic;
+        if (phase < 0) phase += synodic;
+        const index = Math.floor(phase);
+        const phaseText = index < 15 ? `ขึ้น ${index + 1} ค่ำ` : `แรม ${index - 14} ค่ำ`;
+        let nextPhase = (14 + days + 1) % synodic;
+        if (nextPhase < 0) nextPhase += synodic;
+        const wanPhra = index === 7 || index === 14 || index === 22 ||
+          (index >= 29 && Math.floor(nextPhase) === 0);
+        const icons = { 7: "🌓", 14: "🌕", 22: "🌗" };
+        const icon = icons[index] || (index >= 28 ? "🌑" : "");
+        const monthsFromAnchor = Math.floor((days + 14) / synodic);
+        const lunarMonth = thaiMonths[((2 + monthsFromAnchor) % 12 + 12) % 12];
+        return { phaseText, fullText: `${phaseText} เดือน${lunarMonth}`, wanPhra, icon };
+      }
+      function render() {
+        el("monthTitle").textContent = `${MONTHS[currentMonth]} 2570`;
+        el("paperTitle").textContent = `${MONTHS[currentMonth]} 2570 (2027)`;
+        const head = el("weekdayHead");
+        head.replaceChildren(...WEEKDAYS.map((day) => {
+          const th = document.createElement("th");
+          th.scope = "col";
+          th.textContent = day;
+          return th;
+        }));
+        const body = el("calendarBody");
+        body.replaceChildren();
+        const first = new Date(YEAR, currentMonth, 1);
+        const mondayOffset = (first.getDay() + 6) % 7;
+        const start = new Date(YEAR, currentMonth, 1 - mondayOffset);
+        for (let week = 0; week < 6; week++) {
+          const row = document.createElement("tr");
+          for (let weekday = 0; weekday < 7; weekday++) {
+            const date = new Date(start);
+            date.setDate(start.getDate() + week * 7 + weekday);
+            const key = dateKey(date);
+            const inMonth = date.getMonth() === currentMonth;
+            const td = document.createElement("td");
+            if (!inMonth) td.classList.add("other-month");
+            if (weekday === 6) td.classList.add("sunday");
+            const top = document.createElement("div");
+            top.className = "day-head";
+            const number = document.createElement("button");
+            number.type = "button";
+            number.className = "date-number" + (HOLIDAYS[key] ? " holiday" : "");
+            number.textContent = String(date.getDate());
+            number.setAttribute("aria-label", `เปิดบันทึกวันที่ ${date.getDate()} ${MONTHS[date.getMonth()]}`);
+            number.addEventListener("click", () => openDay(key, date));
+            const lunar = lunarInfo(date);
+            const lunarLabel = document.createElement("span");
+            lunarLabel.className = "lunar" + (lunar.wanPhra ? " wan-phra" : "");
+            lunarLabel.textContent = lunar.wanPhra ? `${lunar.icon} พระ` : lunar.phaseText;
+            lunarLabel.title = lunar.fullText;
+            top.append(number, lunarLabel);
+            td.append(top);
+            const flag = document.createElement("button");
+            flag.type = "button";
+            flag.className = "flag-button";
+            flag.setAttribute("aria-pressed", String(Boolean(data[`auspicious_${key}`])));
+            flag.textContent = data[`auspicious_${key}`] ? "⚑ วันธงชัย" : "+ วันธงชัย";
+            flag.setAttribute("aria-label", `${data[`auspicious_${key}`] ? "ยกเลิก" : "กำหนด"}วันธงชัย ${date.getDate()} ${MONTHS[date.getMonth()]}`);
+            flag.addEventListener("click", () => {
+              const flagKey = `auspicious_${key}`;
+              if (data[flagKey]) delete data[flagKey];
+              else data[flagKey] = true;
+              setSaved();
+              render();
+            });
+            td.append(flag);
+            if (HOLIDAYS[key]) {
+              const holiday = document.createElement("div");
+              holiday.className = "holiday";
+              holiday.textContent = HOLIDAYS[key];
+              holiday.title = HOLIDAYS[key];
+              td.append(holiday);
+            }
+            const note = document.createElement("textarea");
+            note.className = "day-note";
+            note.setAttribute("aria-label", `บันทึกวันที่ ${date.getDate()} ${MONTHS[date.getMonth()]}`);
+            note.placeholder = inMonth ? "จดโน้ต..." : "";
+            note.value = data[`day_${key}`] || "";
+            note.addEventListener("input", () => {
+              data[`day_${key}`] = note.value;
+              setSaved();
+            });
+            td.append(note);
+            row.append(td);
+          }
+          body.append(row);
+        }
+        resizeCanvas();
+      }
+      function openDay(key, date) {
+        activeDate = key;
+        const daysThai = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
+        const lunar = lunarInfo(date);
+        el("modalTitle").textContent = `วัน${daysThai[date.getDay()]}ที่ ${date.getDate()} ${MONTHS[date.getMonth()]} 2570 — ${lunar.fullText}`;
+        el("modalNote").value = data[`day_${key}`] || "";
+        el("dayModal").classList.add("open");
+        el("modalNote").focus();
+      }
+      function closeModal() {
+        if (activeDate) {
+          data[`day_${activeDate}`] = el("modalNote").value;
+          setSaved();
+          render();
+        }
+        el("dayModal").classList.remove("open");
+      }
+      function drawKey() { return `ink_2027_${currentMonth}`; }
+      function resizeCanvas() {
+        const canvas = el("drawingLayer");
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const ratio = Math.max(1, window.devicePixelRatio || 1);
+        canvas.width = Math.round(rect.width * ratio);
+        canvas.height = Math.round(rect.height * ratio);
+        const context = canvas.getContext("2d");
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        context.lineCap = "round";
+        context.lineJoin = "round";
+        context.strokeStyle = "#183b66";
+        context.lineWidth = 2.5;
+        const saved = data[drawKey()];
+        if (saved) {
+          const image = new Image();
+          image.onload = () => context.drawImage(image, 0, 0, rect.width, rect.height);
+          image.src = saved;
+        }
+      }
+      function canvasPoint(event) {
+        const rect = el("drawingLayer").getBoundingClientRect();
+        return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      }
+      el("drawingLayer").addEventListener("pointerdown", (event) => {
+        if (!drawing || (event.pointerType !== "pen" && event.pointerType !== "mouse")) return;
+        event.preventDefault();
+        strokeInProgress = true;
+        lastPoint = canvasPoint(event);
+        el("drawingLayer").setPointerCapture(event.pointerId);
+      });
+      el("drawingLayer").addEventListener("pointermove", (event) => {
+        if (!strokeInProgress || !lastPoint) return;
+        const next = canvasPoint(event);
+        const context = el("drawingLayer").getContext("2d");
+        context.beginPath();
+        context.moveTo(lastPoint.x, lastPoint.y);
+        context.lineTo(next.x, next.y);
+        context.lineWidth = event.pointerType === "pen" && event.pressure ? 1 + event.pressure * 3 : 2.5;
+        context.stroke();
+        lastPoint = next;
+      });
+      function finishStroke() {
+        if (!strokeInProgress) return;
+        strokeInProgress = false;
+        lastPoint = null;
+        data[drawKey()] = el("drawingLayer").toDataURL("image/png");
+        setSaved();
+      }
+      el("drawingLayer").addEventListener("pointerup", finishStroke);
+      el("drawingLayer").addEventListener("pointercancel", finishStroke);
+      el("drawToggle").addEventListener("click", () => {
+        drawing = !drawing;
+        el("drawToggle").setAttribute("aria-pressed", String(drawing));
+        el("drawToggle").textContent = drawing ? "✍️ โหมดปากกา: เปิด" : "✍️ โหมดปากกา: ปิด";
+        el("drawingLayer").classList.toggle("active", drawing);
+      });
+      el("clearDrawing").addEventListener("click", () => {
+        if (!window.confirm("ลบลายเขียนของเดือนนี้ใช่หรือไม่?")) return;
+        delete data[drawKey()];
+        resizeCanvas();
+        setSaved();
+      });
+      el("prevMonth").addEventListener("click", () => {
+        currentMonth = (currentMonth + 11) % 12;
+        render();
+      });
+      el("nextMonth").addEventListener("click", () => {
+        currentMonth = (currentMonth + 1) % 12;
+        render();
+      });
+      el("printPage").addEventListener("click", () => window.print());
+      el("closeModal").addEventListener("click", closeModal);
+      el("dayModal").addEventListener("click", (event) => {
+        if (event.target === el("dayModal")) closeModal();
+      });
+      el("modalNote").addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeModal();
+      });
+      window.addEventListener("resize", () => {
+        window.cancelAnimationFrame(resizeFrame);
+        resizeFrame = window.requestAnimationFrame(resizeCanvas);
+      });
+      let installPrompt = null;
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        installPrompt = event;
+      });
+      el("installApp").addEventListener("click", async () => {
+        if (installPrompt) {
+          installPrompt.prompt();
+          await installPrompt.userChoice;
+          installPrompt = null;
+          return;
+        }
+        if (window.matchMedia("(display-mode: standalone)").matches || navigator.standalone) {
+          el("saveStatus").textContent = "แอปติดตั้งบนอุปกรณ์นี้แล้ว";
+        } else {
+          window.alert("iPhone/iPad: แตะปุ่มแชร์ใน Safari แล้วเลือก “เพิ่มไปยังหน้าจอโฮม”\nAndroid: เปิดเมนูเบราว์เซอร์แล้วเลือก “ติดตั้งแอป” หรือ “เพิ่มไปยังหน้าจอหลัก”");
+        }
+      });
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {
+            el("saveStatus").textContent = "ใช้งานได้ แต่เปิดโหมดออฟไลน์ไม่สำเร็จ";
+          });
+        });
+      }
+      render();
+    })();
+  </script>
+</body>
+</html>
