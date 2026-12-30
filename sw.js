@@ -1,4 +1,4 @@
-const CACHE_NAME = "thai-planner-2570-v1";
+const CACHE_NAME = "thai-planner-2570-v2";
 const APP_SHELL = [
   "./",
   "./index.html",

@@ -51,7 +51,22 @@
       color: var(--ink);
       cursor: pointer;
     }
+    .pen-color-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 5px 8px;
+      border: 1px solid #b5aca0;
+      border-radius: 9px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .pen-color-control input { width: 28px; height: 26px; padding: 0; border: 0; background: transparent; cursor: pointer; }
     button:focus-visible, textarea:focus-visible { outline: 2px solid #3268a8; outline-offset: 2px; }
+    .pen-color-control:focus-within { outline: 2px solid #3268a8; outline-offset: 2px; }
     #drawToggle[aria-pressed="true"] { color: #fff; background: var(--cover); border-color: var(--cover); }
     .month-title { min-width: 154px; text-align: center; font-weight: 700; font-size: 19px; }
     .status { color: #4a453f; font-size: 12px; }
@@ -190,6 +205,7 @@
       .toolbar { align-items: stretch; }
       .toolbar-actions { justify-content: space-between; width: 100%; }
       .toolbar button { flex: 1; padding-inline: 7px; font-size: 12px; }
+      .pen-color-control { flex: 1; justify-content: center; padding-inline: 5px; font-size: 11px; }
       .month-nav { justify-content: center; width: 100%; }
       .book { min-height: 0; padding: 6px; }
       .paper { min-height: calc(100dvh - 145px); padding: 7px 4px; }
@@ -222,6 +238,7 @@
       <div class="toolbar-actions">
         <button id="installApp" type="button">ติดตั้งแอป</button>
         <button id="drawToggle" type="button" aria-pressed="false">✍️ โหมดปากกา: ปิด</button>
+        <label class="pen-color-control" for="penColor">สีปากกา <input id="penColor" type="color" value="#183b66" aria-label="เลือกสีปากกา"></label>
         <button id="clearDrawing" type="button">ลบลายเขียนเดือนนี้</button>
         <button id="printPage" type="button">พิมพ์</button>
         <span class="status" id="saveStatus" role="status">บันทึกอัตโนมัติในเครื่อง</span>
@@ -285,6 +302,7 @@
       const monthName = MONTHS;
       let data = {};
       let currentMonth = 0;
+      let penColor = "#183b66";
       let activeDate = "";
       let drawing = false;
       let strokeInProgress = false;
@@ -299,6 +317,9 @@
         }
       } catch {
         document.getElementById("saveStatus").textContent = "อ่านข้อมูลเดิมไม่สำเร็จ";
+      }
+      if (typeof data.penColor === "string" && /^#[\da-f]{6}$/i.test(data.penColor)) {
+        penColor = data.penColor;
       }
 
       const el = (id) => document.getElementById(id);
@@ -435,7 +456,7 @@
         context.setTransform(ratio, 0, 0, ratio, 0, 0);
         context.lineCap = "round";
         context.lineJoin = "round";
-        context.strokeStyle = "#183b66";
+        context.strokeStyle = penColor;
         context.lineWidth = 2.5;
         const saved = data[drawKey()];
         if (saved) {
@@ -480,6 +501,13 @@
         el("drawToggle").setAttribute("aria-pressed", String(drawing));
         el("drawToggle").textContent = drawing ? "✍️ โหมดปากกา: เปิด" : "✍️ โหมดปากกา: ปิด";
         el("drawingLayer").classList.toggle("active", drawing);
+      });
+      el("penColor").value = penColor;
+      el("penColor").addEventListener("input", (event) => {
+        penColor = event.currentTarget.value;
+        el("drawingLayer").getContext("2d").strokeStyle = penColor;
+        data.penColor = penColor;
+        setSaved();
       });
       el("clearDrawing").addEventListener("click", () => {
         if (!window.confirm("ลบลายเขียนของเดือนนี้ใช่หรือไม่?")) return;
